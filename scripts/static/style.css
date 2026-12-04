@@ -1,0 +1,421 @@
+/* General Body and Background Styles */
+body {
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    /* Removed overflow: hidden from body to allow scrolling */
+    background-color: #0d1117; /* Fallback dark background */
+    color: #e2e8f0; /* Default light text color */
+    display: flex;
+    flex-direction: column; /* Allow content to flow vertically */
+    justify-content: flex-start; /* Align content to top */
+    align-items: center; /* Center horizontally */
+    min-height: 100vh; /* Ensure body takes full viewport height */
+    position: relative; /* For background layering */
+    padding-top: 7rem; /* Space for the fixed header */
+}
+
+/* Video Background - Blurred and Darkened */
+#video-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2; /* Behind everything */
+    filter: brightness(0.4) blur(10px) grayscale(50%); /* Darker, blurred, slightly desaturated */
+    transform: scale(1.05); /* Slightly scale to hide blur edges */
+}
+
+/* Main Content Container - The "Glassmorphism" Card */
+.main-card-container {
+    position: relative;
+    z-index: 10; /* Above background, below header */
+    background: rgba(30, 41, 59, 0.6); /* Translucent dark blue-gray */
+    backdrop-filter: blur(20px) saturate(180%); /* Strong blur and saturation for glass effect */
+    -webkit-backdrop-filter: blur(20px) saturate(180%); /* Safari support */
+    border-radius: 1.5rem; /* Very rounded corners */
+    border: 1px solid rgba(255, 255, 255, 0.1); /* Subtle light border */
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4); /* Deeper shadow */
+    padding: 2.5rem;
+    display: flex;
+    gap: 2rem; /* Space between main content and sidebar */
+    width: 90%;
+    max-width: 1400px; /* Max width for the entire card */
+    min-height: 70vh; /* Minimum height for the card */
+    flex-grow: 1; /* Allow container to grow and take available space */
+    margin-bottom: 2rem; /* Space below the card if content is short */
+}
+
+/* Left Section - Main Content (Webcam/Video Canvas) */
+.main-content-section {
+    flex: 3; /* Takes up more space */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-right: 1rem; /* Space from sidebar */
+}
+
+/* Right Section - Sidebar (for logs/suggestions) */
+.sidebar-section {
+    flex: 1; /* Takes up less space */
+    background: rgba(45, 62, 80, 0.4); /* Slightly different translucent background */
+    border-radius: 1rem;
+    padding: 1.5rem;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2); /* Inner shadow */
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.sidebar-card {
+    background: rgba(60, 80, 100, 0.5); /* Even lighter translucent background for cards */
+    border-radius: 0.75rem;
+    padding: 1rem;
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+}
+.sidebar-card h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #8dccff; /* Sky blue heading */
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 0.5rem;
+}
+.sidebar-card p {
+    font-size: 0.9rem;
+    color: #b0c4de;
+    line-height: 1.5;
+}
+.sidebar-card ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.sidebar-card li {
+    padding: 0.5rem 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+    font-size: 0.9rem;
+    color: #c0d0e0;
+}
+.sidebar-card li:last-child {
+    border-bottom: none;
+}
+
+
+/* Header Styles */
+header {
+    width: 100%;
+    background-color: rgba(36, 59, 85, 0.95); /* Semi-transparent background matching container */
+    padding: 1.5rem 0; /* More vertical padding */
+    box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.7), 0 5px 10px -2px rgba(0, 0, 0, 0.5); /* More pronounced shadow */
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1000;
+    border-bottom: 4px solid #ff6b6b; /* Vibrant coral red accent line */
+    backdrop-filter: blur(8px); /* Stronger blur for header */
+    -webkit-backdrop-filter: blur(8px); /* For Safari */
+}
+
+.header-content {
+    max-width: 1400px; /* Match main card width */
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 3rem; /* Increased horizontal padding */
+}
+
+.team-name {
+    font-size: 2.5rem; /* Even larger, more impactful */
+    font-weight: 900; /* Ultra bold */
+    color: #8dccff; /* Soft sky blue for team name */
+    text-shadow: 0 0 15px rgba(141, 204, 255, 0.7), 0 0 25px rgba(141, 204, 255, 0.5); /* Subtle glow effect */
+    letter-spacing: 0.1em; /* More letter spacing */
+    background: linear-gradient(90deg, #8dccff 0%, #64b5f6 100%); /* Blue gradient */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transition: all 0.3s ease-in-out;
+}
+.team-name:hover {
+    transform: scale(1.02);
+    text-shadow: 0 0 20px rgba(141, 204, 255, 0.9), 0 0 30px rgba(141, 204, 255, 0.7);
+}
+
+.nav-links {
+    display: flex;
+    gap: 3rem; /* Increased gap */
+}
+
+.nav-link {
+    font-size: 1.2rem; /* Slightly larger for better readability */
+    font-weight: 700; /* Bolder */
+    color: #b0c4de; /* Muted blue-gray for nav links */
+    transition: all 0.3s ease-in-out;
+    text-decoration: none;
+    padding: 0.8rem 1.2rem; /* More padding */
+    border-radius: 0.75rem; /* More rounded */
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.03em;
+}
+
+.btn-primary{
+    font-size: 1.2rem; /* Slightly larger for better readability */
+    font-weight: 700; /* Bolder */
+    color: #b0c4de; /* Muted blue-gray for nav links */
+    transition: all 0.3s ease-in-out;
+    text-decoration: none;
+    padding: 0.8rem 1.2rem; /* More padding */
+    border-radius: 0.75rem; /* More rounded */
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.03em;
+}
+.btn-green{
+    font-size: 1.2rem; /* Slightly larger for better readability */
+    font-weight: 700; /* Bolder */
+    color: #b0c4de; /* Muted blue-gray for nav links */
+    transition: all 0.3s ease-in-out;
+    text-decoration: none;
+    padding: 0.8rem 1.2rem; /* More padding */
+    border-radius: 0.75rem; /* More rounded */
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.03em;
+}
+
+.btn-red {
+    font-size: 1.2rem; /* Slightly larger for better readability */
+    font-weight: 700; /* Bolder */
+    color: #b0c4de; /* Muted blue-gray for nav links */
+    transition: all 0.3s ease-in-out;
+    text-decoration: none;
+    padding: 0.8rem 1.2rem; /* More padding */
+    border-radius: 0.75rem; /* More rounded */
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 0.03em;
+}
+.nav-link::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 4px; /* Thicker underline */
+    background-color: #ff6b6b; /* Coral red underline */
+    transform: scaleX(0);
+    transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Smoother transition */
+    transform-origin: bottom right;
+}
+
+
+
+.nav-link:hover {
+    color: #ffffff; /* White on hover for strong contrast */
+    transform: translateY(-2px); /* Subtle lift */
+}
+.btn-green:hover {
+    color: #ffffff; /* White on hover for strong contrast */
+    transform: translateY(-2px); /* Subtle lift */
+}
+.btn-red:hover {
+    color: #ffffff; /* White on hover for strong contrast */
+    transform: translateY(-2px); /* Subtle lift */
+}
+
+.nav-link:hover::before {
+    transform: scaleX(1);
+    transform-origin: bottom left;
+}
+
+
+.nav-link.active {
+    color: #ff6b6b; /* Vibrant coral red for active page */
+    background-color: rgba(255, 107, 107, 0.15); /* Subtle red background for active */
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.4); /* Subtle glow for active */
+}
+.btn-red.active {
+    color: #ff6b6b; /* Vibrant coral red for active page */
+    background-color: rgba(255, 107, 107, 0.15); /* Subtle red background for active */
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.4); /* Subtle glow for active */
+}
+.btn-green.active {
+    color: #ff6b6b; /* Vibrant coral red for active page */
+    background-color: rgba(255, 107, 107, 0.15); /* Subtle red background for active */
+    box-shadow: 0 0 15px rgba(255, 107, 107, 0.4); /* Subtle glow for active */
+}
+.nav-link.active::before {
+    transform: scaleX(1); /* Ensure active link has underline */
+}
+.btn-green.active::before {
+    transform: scaleX(1); /* Ensure active link has underline */
+}
+.btn-red.active::before {
+    transform: scaleX(1); /* Ensure active link has underline */
+}
+/* Canvas Styles */
+canvas {
+    border-radius: 1.25rem; /* More rounded */
+    box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.5), 0 8px 15px -3px rgba(0, 0, 0, 0.3); /* Deeper shadow */
+    background-color: #000;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+    border: 3px solid #ff6b6b; /* Vibrant coral red border */
+    width: 100%; /* Make canvas responsive within its container */
+    max-width: 720px; /* Max width for the canvas */
+    height: auto; /* Maintain aspect ratio */
+}
+
+/* Headings and Paragraphs within main-content-section */
+.main-content-section h1 {
+    font-size: 2.5rem; /* Larger main heading */
+    font-weight: 900;
+    color: #ff6b6b; /* Vibrant coral red */
+    text-shadow: 0 0 15px rgba(255, 107, 107, 0.7);
+    margin-bottom: 1rem;
+}
+
+.main-content-section p {
+    font-size: 1.1rem;
+    color: #c0d0e0;
+    margin-bottom: 2rem;
+    line-height: 1.6;
+}
+
+/* Button Styles - General */
+button {
+    transition: all 0.3s ease-in-out, transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Smoother and bouncy transition */
+    padding: 1rem 2.5rem; /* More substantial padding */
+    border-radius: 2rem; /* Pill shape */
+    font-weight: 800; /* Extra bold */
+    font-size: 1.1rem; /* Slightly larger font */
+    box-shadow: 0 8px 15px -5px rgba(0, 0, 0, 0.4), 0 4px 8px -2px rgba(0, 0, 0, 0.2); /* Deeper shadow */
+    border: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+    color: white; /* Default text color for all buttons */
+    letter-spacing: 0.02em;
+}
+
+button:hover {
+    transform: translateY(-5px) scale(1.02); /* More pronounced lift and slight scale */
+    box-shadow: 0 15px 25px -8px rgba(0, 0, 0, 0.6), 0 8px 15px -3px rgba(0, 0, 0, 0.4);
+}
+
+/* Common button hover effect for subtle shine */
+button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 300%;
+    height: 300%;
+    background: rgba(255, 255, 255, 0.2); /* Brighter overlay for shine */
+    border-radius: 50%;
+    transition: all 0.5s ease-in-out;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    z-index: -1;
+}
+
+button:hover::before {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+}
+
+/* Specific Button Styles with Gradients */
+.btn-primary {
+    background: linear-gradient(45deg, #64B5F6, #2196F3); /* Soft blue gradient for primary button */
+}
+.btn-primary:hover {
+    background: linear-gradient(45deg, #2196F3, #64B5F6); /* Reverse gradient on hover */
+}
+
+.btn-green {
+    background: linear-gradient(45deg, #4CAF50, #2E7D32); /* Classic, pleasing green gradient */
+}
+.btn-green:hover {
+    background: linear-gradient(45deg, #2E7D32, #4CAF50); /* Reverse gradient on hover */
+}
+
+.btn-red {
+    background: linear-gradient(45deg, #FF5252, #D32F2F); /* Classic, pleasing red gradient */
+}
+.btn-red:hover {
+    background: linear-gradient(45deg, #D32F2F, #FF5252); /* Reverse gradient on hover */
+}
+
+
+/* Status and Message Styles */
+.status-message {
+    color: #fcd34d; /* Brighter yellow for status */
+    font-weight: 600; /* Bolder */
+    font-size: 1.1rem;
+    margin-top: 1.5rem; /* Space from buttons */
+}
+.email-status {
+    color: #fde047; /* Brighter yellow for email status */
+    font-weight: 600;
+    font-size: 1rem;
+    margin-top: 0.5rem;
+}
+.email-status.success {
+    color: #4ade80; /* Brighter green for success */
+}
+.email-status.error {
+    color: #f87171; /* Brighter red for error */
+}
+
+/* Upload specific styles (from upload.html) */
+.upload-section {
+    padding: 2rem; /* Increased padding */
+    border: 1px solid rgba(255, 255, 255, 0.1); /* Consistent border */
+    border-radius: 1rem; /* More rounded */
+    background-color: rgba(45, 62, 80, 0.4); /* Slightly lighter translucent background */
+    box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3); /* Inner shadow for depth */
+    margin-bottom: 2rem; /* Space below upload section */
+}
+.upload-section h2 {
+    color: #8dccff; /* Match team name color */
+    font-size: 2rem; /* Larger heading */
+    font-weight: 800;
+    text-shadow: 0 0 10px rgba(141, 204, 255, 0.5);
+    margin-bottom: 1.5rem;
+}
+.upload-section input[type="file"] {
+    background-color: rgba(60, 80, 100, 0.5); /* Darker blue-gray for input background */
+    border-radius: 0.75rem; /* More rounded */
+    padding: 1rem; /* More padding */
+    border: 1px solid rgba(255, 255, 255, 0.15); /* Clearer border */
+    color: #e0e0e0; /* Ensure text is visible */
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3); /* Inner shadow for input */
+    width: 100%; /* Full width */
+    margin-bottom: 1.5rem;
+}
+.upload-section input[type="file"]::-webkit-file-upload-button {
+    background: linear-gradient(45deg, #64B5F6, #2196F3); /* Blue gradient for file button */
+    color: white;
+    border: none;
+    padding: 0.8rem 1.5rem; /* More padding */
+    border-radius: 0.75rem; /* More rounded */
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    font-weight: 700;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+.upload-section input[type="file"]::-webkit-file-upload-button:hover {
+    background: linear-gradient(45deg, #2196F3, #64B5F6); /* Reverse gradient on hover */
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+

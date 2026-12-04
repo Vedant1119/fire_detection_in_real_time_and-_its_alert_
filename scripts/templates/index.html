@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLOv8 Fire Detection (Webcam)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Link to external stylesheet with cache-busting -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', _external=True, _scheme='http') }}">
+    <!-- Socket.IO Client Library -->
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+</head>
+<body>
+
+    <!-- Video Background -->
+    <video autoplay muted loop id="video-background">
+        <!-- Placeholder video. You can replace with a more abstract, blurred video if desired. -->
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-fire-burning-in-the-fireplace-1126-large.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+    </video>
+
+    <header>
+        <div class="header-content">
+            <div class="team-name">TEAM BRAMHASTRAS</div>
+            <nav class="nav-links">
+                <a href="/" class="nav-link active">Webcam Detection</a>
+                <a href="/upload" class="nav-link">Video Upload Detection</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="main-card-container">
+        <div class="main-content-section">
+            <h1 class="main-heading">Webcam Fire Detection</h1>
+            <p>Real-time object detection using your webcam. Immediate email alerts upon fire detection.</p>
+
+            <div class="mb-8 w-full">
+                <!-- Canvas element for displaying the video stream -->
+                <canvas id="videoCanvas" width="640" height="480" class="mx-auto"></canvas>
+            </div>
+
+            <div class="flex justify-center space-x-4 mb-6 w-full">
+                <button id="startButton" class="btn-green">
+                    Start Webcam & Detect
+                </button>
+                <button id="stopButton" class="btn-red">
+                    Stop Webcam
+                </button>
+            </div>
+
+            <div id="statusMessage" class="status-message mt-4"></div>
+            <div id="emailStatus" class="email-status mt-2"></div> <!-- For email sent status -->
+
+            <p class="text-sm text-gray-400 mt-8">
+                * Fire alert snapshots and JSON logs will be saved on the server.
+                <br>
+                * Emails will be sent to the configured recipient upon fire detection (after 2 seconds).
+            </p>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-card">
+                <h3>Detection Log</h3>
+                <ul id="detectionLog">
+                    <!-- Dynamic log messages will appear here -->
+                    <li>No detections yet.</li>
+                </ul>
+            </div>
+            <div class="sidebar-card">
+                <h3>System Status</h3>
+                <p>Webcam: <span id="webcamStatus" class="text-green-400">Ready</span></p>
+                <p>Model: <span id="modelStatus" class="text-green-400">Loaded</span></p>
+                <p>Stream: <span id="streamStatus" class="text-yellow-400">Inactive</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const videoCanvas = document.getElementById('videoCanvas');
+        const canvasCtx = videoCanvas.getContext('2d');
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const emailStatus = document.getElementById('emailStatus');
+        const detectionLog = document.getElementById('detectionLog');
+        const webcamStatus = document.getElementById('webcamStatus');
+        const modelStatus = document.getElementById('modelStatus');
+        const streamStatus = document.getElementById('streamStatus');
+
+        let socket = null;
+        let isStreamActive = false;
+
+        // Function to connect to Socket.IO
+        function connectSocket() {
+            if (socket && socket.connected) {
+                console.log('Socket already connected.');
+                return;
+            }
+            socket = io(); 
+
+            socket.on('connect', () => {
+                console.log('Socket.IO connected!');
+                statusMessage.textContent = 'Socket.IO connected. Click Start Webcam.';
+                streamStatus.textContent = 'Connected';
+                streamStatus.className = 'text-green-400';
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Socket.IO disconnected!');
+                statusMessage.textContent = 'Socket.IO disconnected.';
+                isStreamActive = false;
+                startButton.disabled = false;
+                stopButton.disabled = true;
+                canvasCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); // Clear canvas on disconnect
+                streamStatus.textContent = 'Disconnected';
+                streamStatus.className = 'text-red-400';
+            });
+
+            socket.on('video_frame', (data) => {
+                const img = new Image();
+                img.onload = () => {
+                    canvasCtx.drawImage(img, 0, 0, videoCanvas.width, videoCanvas.height);
+                };
+                img.src = data.image;
+            });
+
+            socket.on('email_sent_status', (data) => {
+                emailStatus.textContent = data.message;
+                emailStatus.className = 'text-md email-status mt-2 ' + (data.error ? 'error' : 'success');
+                
+                // Add to detection log
+                const li = document.createElement('li');
+                li.textContent = `[${new Date().toLocaleTimeString()}] ${data.message}`;
+                detectionLog.prepend(li); // Add to top
+                if (detectionLog.children.length > 5) { // Keep log concise
+                    detectionLog.removeChild(detectionLog.lastChild);
+                }
+
+                setTimeout(() => { emailStatus.textContent = ''; emailStatus.className = 'text-md email-status mt-2'; }, 5000); // Clear after 5 seconds
+            });
+
+            socket.on('error', (error) => {
+                console.error('Socket.IO error:', error);
+                statusMessage.textContent = `Socket.IO Error: ${error.message || error}`;
+                streamStatus.textContent = 'Error';
+                streamStatus.className = 'text-red-400';
+            });
+        }
+
+        // Initial socket connection attempt
+        connectSocket();
+
+        startButton.addEventListener('click', async () => {
+            if (!isStreamActive) {
+                statusMessage.textContent = 'Starting webcam...';
+                webcamStatus.textContent = 'Activating...';
+                webcamStatus.className = 'text-yellow-400';
+                streamStatus.textContent = 'Starting...';
+                streamStatus.className = 'text-yellow-400';
+
+                try {
+                    const response = await fetch('/start_stream', { 
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ source_type: 'webcam', source_path: 0 }) // 0 for default webcam
+                    });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        isStreamActive = true;
+                        statusMessage.textContent = 'Webcam started. Detecting objects...';
+                        startButton.disabled = true;
+                        stopButton.disabled = false;
+                        webcamStatus.textContent = 'Active';
+                        webcamStatus.className = 'text-green-400';
+                        streamStatus.textContent = 'Active';
+                        streamStatus.className = 'text-green-400';
+                        if (!socket || !socket.connected) {
+                            connectSocket();
+                        }
+                    } else {
+                        statusMessage.textContent = `Error: ${data.message}`;
+                        console.error('Backend start_stream error:', data.message);
+                        webcamStatus.textContent = 'Failed';
+                        webcamStatus.className = 'text-red-400';
+                        streamStatus.textContent = 'Inactive';
+                        streamStatus.className = 'text-red-400';
+                    }
+                } catch (error) {
+                    statusMessage.textContent = `Failed to connect to server: ${error}`;
+                    console.error('Fetch error during start_stream:', error);
+                    webcamStatus.textContent = 'Failed';
+                    webcamStatus.className = 'text-red-400';
+                    streamStatus.textContent = 'Inactive';
+                    streamStatus.className = 'text-red-400';
+                }
+            }
+        });
+
+        stopButton.addEventListener('click', async () => {
+            if (isStreamActive) {
+                statusMessage.textContent = 'Stopping webcam...';
+                streamStatus.textContent = 'Stopping...';
+                streamStatus.className = 'text-yellow-400';
+                try {
+                    const response = await fetch('/stop_stream', { method: 'POST' });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        isStreamActive = false;
+                        statusMessage.textContent = 'Webcam stopped.';
+                        startButton.disabled = false;
+                        stopButton.disabled = true;
+                        canvasCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); // Clear canvas
+                        webcamStatus.textContent = 'Ready';
+                        webcamStatus.className = 'text-green-400';
+                        streamStatus.textContent = 'Inactive';
+                        streamStatus.className = 'text-yellow-400';
+                    } else {
+                        statusMessage.textContent = `Error: ${data.message}`;
+                        console.error('Backend stop_stream error:', data.message);
+                        streamStatus.textContent = 'Error stopping';
+                        streamStatus.className = 'text-red-400';
+                    }
+                } catch (error) {
+                    statusMessage.textContent = `Failed to connect to server: ${error}`;
+                    console.error('Fetch error during stop_stream:', error);
+                    streamStatus.textContent = 'Error stopping';
+                    streamStatus.className = 'text-red-400';
+                }
+            }
+        });
+
+        // Initial button states and status messages
+        startButton.disabled = false;
+        stopButton.disabled = true;
+        statusMessage.textContent = 'Click "Start Webcam & Detect" to begin.';
+        webcamStatus.textContent = 'Ready';
+        webcamStatus.className = 'text-green-400';
+        modelStatus.textContent = 'Loaded'; // Assuming model loads with Flask app start
+        modelStatus.className = 'text-green-400';
+        streamStatus.textContent = 'Inactive';
+        streamStatus.className = 'text-yellow-400';
+    </script>
+</body>
+</html>
