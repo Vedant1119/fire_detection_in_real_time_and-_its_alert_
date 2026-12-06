@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Video for Fire Detection</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Link to external stylesheet with cache-busting -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', _external=True, _scheme='http') }}">
+    <!-- Socket.IO Client Library -->
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+</head>
+<body>
+
+    <!-- Video Background -->
+    <video autoplay muted loop id="video-background">
+        <!-- Placeholder video. You can replace with a more abstract, blurred video if desired. -->
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-fire-burning-in-the-fireplace-1126-large.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+    </video>
+
+    <header>
+        <div class="header-content">
+            <div class="team-name">TEAM BRAMHASTRAS</div>
+            <nav class="nav-links">
+                <a href="/" class="nav-link">Webcam Detection</a>
+                <a href="/upload" class="nav-link active">Video Upload Detection</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="main-card-container">
+        <div class="main-content-section">
+            <h1 class="main-heading">Fire Detection from Uploaded Videos</h1>
+            <p>Upload a video file to analyze for fire in real-time. Email alerts will be sent upon detection.</p>
+
+            <div class="mb-8 upload-section">
+                <h2>Upload Your Video</h2>
+                <input type="file" id="videoFileInput" accept="video/mp4,video/avi,video/mov,video/mkv"/>
+                <button id="uploadButton" class="btn-primary">
+                    Upload & Start Detection
+                </button>
+                <div id="uploadStatus" class="status-message mt-2"></div>
+            </div>
+
+            <div class="mb-8 w-full">
+                <canvas id="videoCanvas" width="640" height="480" class="mx-auto"></canvas>
+            </div>
+
+            <div class="flex justify-center space-x-4 mb-6 w-full">
+                <button id="startButton" class="btn-green">
+                    Start Stream
+                </button>
+                <button id="stopButton" class="btn-red">
+                    Stop Stream
+                </button>
+            </div>
+
+            <div id="processingStatus" class="status-message mt-4"></div>
+            <div id="emailStatus" class="email-status mt-2"></div>
+            
+            <p class="text-sm text-gray-400 mt-8">
+                * Snapshots and JSON logs will be saved on the server.
+                <br>
+                * Ensure your video is in a supported format (MP4, AVI, MOV, MKV).
+            </p>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-card">
+                <h3>Detection Log</h3>
+                <ul id="detectionLog">
+                    <!-- Dynamic log messages will appear here -->
+                    <li>No detections yet.</li>
+                </ul>
+            </div>
+            <div class="sidebar-card">
+                <h3>System Status</h3>
+                <p>Video Source: <span id="videoSourceStatus" class="text-yellow-400">None Selected</span></p>
+                <p>Model: <span id="modelStatus" class="text-green-400">Loaded</span></p>
+                <p>Stream: <span id="streamStatus" class="text-yellow-400">Inactive</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const videoFileInput = document.getElementById('videoFileInput');
+        const uploadButton = document.getElementById('uploadButton');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const videoCanvas = document.getElementById('videoCanvas');
+        const canvasCtx = videoCanvas.getContext('2d');
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+        const processingStatus = document.getElementById('processingStatus');
+        const emailStatus = document.getElementById('emailStatus');
+        const detectionLog = document.getElementById('detectionLog');
+        const videoSourceStatus = document.getElementById('videoSourceStatus');
+        const modelStatus = document.getElementById('modelStatus');
+        const streamStatus = document.getElementById('streamStatus');
+
+        let socket = null;
+        let isStreamActive = false;
+        let currentVideoPath = null; // To store the path of the uploaded video on the server
+
+        // Function to connect to Socket.IO
+        function connectSocket() {
+            if (socket && socket.connected) {
+                console.log('Socket already connected.');
+                return;
+            }
+            socket = io(); 
+
+            socket.on('connect', () => {
+                console.log('Socket.IO connected!');
+                processingStatus.textContent = 'Socket.IO connected. Upload a video or click Start Stream.';
+                streamStatus.textContent = 'Connected';
+                streamStatus.className = 'text-green-400';
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Socket.IO disconnected!');
+                processingStatus.textContent = 'Socket.IO disconnected.';
+                isStreamActive = false;
+                startButton.disabled = true; // Disable start button on disconnect
+                stopButton.disabled = true;
+                canvasCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); // Clear canvas on disconnect
+                streamStatus.textContent = 'Disconnected';
+                streamStatus.className = 'text-red-400';
+            });
+
+            socket.on('video_frame', (data) => {
+                const img = new Image();
+                img.onload = () => {
+                    canvasCtx.drawImage(img, 0, 0, videoCanvas.width, videoCanvas.height);
+                };
+                img.src = data.image;
+            });
+
+            socket.on('email_sent_status', (data) => {
+                emailStatus.textContent = data.message;
+                emailStatus.className = 'text-md email-status mt-2 ' + (data.error ? 'error' : 'success');
+                
+                // Add to detection log
+                const li = document.createElement('li');
+                li.textContent = `[${new Date().toLocaleTimeString()}] ${data.message}`;
+                detectionLog.prepend(li); // Add to top
+                if (detectionLog.children.length > 5) { // Keep log concise
+                    detectionLog.removeChild(detectionLog.lastChild);
+                }
+
+                setTimeout(() => { emailStatus.textContent = ''; emailStatus.className = 'text-md email-status mt-2'; }, 5000); // Clear after 5 seconds
+            });
+
+            socket.on('video_processing_complete', (data) => {
+                processingStatus.textContent = data.message + ' Stream stopped.';
+                isStreamActive = false;
+                startButton.disabled = false;
+                stopButton.disabled = true;
+                canvasCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); // Clear canvas
+                console.log('Video processing complete:', data.message);
+                streamStatus.textContent = 'Finished';
+                streamStatus.className = 'text-gray-400'; // Indicate completion
+            });
+
+            socket.on('error', (error) => {
+                console.error('Socket.IO error:', error);
+                processingStatus.textContent = `Socket.IO Error: ${error.message || error}`;
+                streamStatus.textContent = 'Error';
+                streamStatus.className = 'text-red-400';
+            });
+        }
+
+        // Initial socket connection attempt
+        connectSocket();
+
+        uploadButton.addEventListener('click', async () => {
+            const file = videoFileInput.files[0];
+            if (!file) {
+                uploadStatus.textContent = 'Please select a video file first.';
+                return;
+            }
+
+            if (isStreamActive) {
+                uploadStatus.textContent = 'A stream is already active. Please stop it first.';
+                return;
+            }
+
+            uploadStatus.textContent = 'Uploading video...';
+            videoSourceStatus.textContent = 'Uploading...';
+            videoSourceStatus.className = 'text-yellow-400';
+            streamStatus.textContent = 'Uploading...';
+            streamStatus.className = 'text-yellow-400';
+
+            const formData = new FormData();
+            formData.append('video_file', file);
+
+            try {
+                const response = await fetch('/upload_video', {
+                    method: 'POST',
+                    body: formData,
+                });
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    uploadStatus.textContent = 'Video uploaded. Starting detection...';
+                    processingStatus.textContent = 'Processing video...';
+                    isStreamActive = true;
+                    startButton.disabled = true; // Disable start button until stream is manually stopped or finishes
+                    stopButton.disabled = false;
+                    currentVideoPath = data.filepath;
+                    videoSourceStatus.textContent = 'File Loaded';
+                    videoSourceStatus.className = 'text-green-400';
+                    streamStatus.textContent = 'Active';
+                    streamStatus.className = 'text-green-400';
+                } else {
+                    uploadStatus.textContent = `Upload Error: ${data.message}`;
+                    console.error('Upload Error:', data.message);
+                    videoSourceStatus.textContent = 'Upload Failed';
+                    videoSourceStatus.className = 'text-red-400';
+                    streamStatus.textContent = 'Inactive';
+                    streamStatus.className = 'text-red-400';
+                }
+            } catch (error) {
+                uploadStatus.textContent = `Failed to upload video: ${error}`;
+                console.error('Fetch error during upload:', error);
+                videoSourceStatus.textContent = 'Upload Failed';
+                videoSourceStatus.className = 'text-red-400';
+                streamStatus.textContent = 'Inactive';
+                streamStatus.className = 'text-red-400';
+            }
+        });
+
+        startButton.addEventListener('click', async () => {
+            if (!isStreamActive) {
+                processingStatus.textContent = 'Starting stream...';
+                streamStatus.textContent = 'Starting...';
+                streamStatus.className = 'text-yellow-400';
+
+                if (!currentVideoPath) {
+                    processingStatus.textContent = 'Please upload a video first.';
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/start_stream', { 
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ source_type: 'file', source_path: currentVideoPath })
+                    });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        isStreamActive = true;
+                        processingStatus.textContent = 'Stream started. Detecting objects...';
+                        startButton.disabled = true;
+                        stopButton.disabled = false;
+                        streamStatus.textContent = 'Active';
+                        streamStatus.className = 'text-green-400';
+                        if (!socket || !socket.connected) {
+                            connectSocket();
+                        }
+                    } else {
+                        processingStatus.textContent = `Error: ${data.message}`;
+                        console.error('Backend start_stream error:', data.message);
+                        streamStatus.textContent = 'Failed to Start';
+                        streamStatus.className = 'text-red-400';
+                    }
+                } catch (error) {
+                    processingStatus.textContent = `Failed to connect to server: ${error}`;
+                    console.error('Fetch error during start_stream:', error);
+                    streamStatus.textContent = 'Failed to Start';
+                    streamStatus.className = 'text-red-400';
+                }
+            }
+        });
+
+        stopButton.addEventListener('click', async () => {
+            if (isStreamActive) {
+                processingStatus.textContent = 'Stopping stream...';
+                streamStatus.textContent = 'Stopping...';
+                streamStatus.className = 'text-yellow-400';
+                try {
+                    const response = await fetch('/stop_stream', { method: 'POST' });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        isStreamActive = false;
+                        processingStatus.textContent = 'Stream stopped.';
+                        startButton.disabled = false;
+                        stopButton.disabled = true;
+                        canvasCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height); // Clear canvas
+                        streamStatus.textContent = 'Inactive';
+                        streamStatus.className = 'text-yellow-400';
+                    } else {
+                        processingStatus.textContent = `Error: ${data.message}`;
+                        console.error('Backend stop_stream error:', data.message);
+                        streamStatus.textContent = 'Error stopping';
+                        streamStatus.className = 'text-red-400';
+                    }
+                } catch (error) {
+                    processingStatus.textContent = `Failed to connect to server: ${error}`;
+                    console.error('Fetch error during stop_stream:', error);
+                    streamStatus.textContent = 'Error stopping';
+                    streamStatus.className = 'text-red-400';
+                }
+            }
+        });
+
+        // Initial button states and status messages
+        startButton.disabled = true; // Disabled until a video is uploaded or webcam is chosen
+        stopButton.disabled = true;
+        processingStatus.textContent = 'Upload a video to begin detection.';
+        videoSourceStatus.textContent = 'None Selected';
+        videoSourceStatus.className = 'text-yellow-400';
+        modelStatus.textContent = 'Loaded'; // Assuming model loads with Flask app start
+        modelStatus.className = 'text-green-400';
+        streamStatus.textContent = 'Inactive';
+        streamStatus.className = 'text-yellow-400';
+    </script>
+</body>
+</html>
