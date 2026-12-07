@@ -113,9 +113,9 @@ import time # For generating a timestamp in the example usage
 # You can generate an App Password in your Google Account security settings.
 SMTP_SERVER = "smtp.gmail.com"
 SMTP_PORT = 587
-SENDER_EMAIL = "vedantmadankar111@gmail.com" # <--- Your Sender Email
-SENDER_PASSWORD = "gxji lrnd jqsx nsxu"     # <--- Your App Password or Regular Password
-RECEIVER_EMAIL = "vedantmadankar121@gmail.com" # <--- Receiver Email
+SENDER_EMAIL = "YOUR_EMAIL_GOES_HERE" # <--- Your Sender Email
+SENDER_PASSWORD = "TYPE_YOUR_APP_PASSWORD_HERE"     # <--- Your App Password or Regular Password
+RECEIVER_EMAIL = "THE_PERSON_TO_NOTIFY" # <--- Receiver Email
 
 def send_alert_email(violation_type, frame_number, image_path, timestamp):
     """
